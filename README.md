@@ -7,7 +7,19 @@ projects, shoot planning and a shot list you can run from your phone on set. Moo
 equipment, calendar, portfolio builder, marketplace, AI Studio and billing from the master brief
 are deliberately not here yet — see [Scope](#scope) below.
 
-## Run it
+## Live demo
+
+**https://joy-board.fly.dev** — sign in with the seeded demo workspace:
+
+```
+demo@storyflow.local
+storyflow-demo
+```
+
+Hosted on Fly.io (region `cdg`) with SQLite on a persistent volume, auto-stop enabled. The login
+screen offers a one-click fill for the demo account.
+
+## Run it locally
 
 ```bash
 npm install
@@ -97,6 +109,18 @@ beyond a single instance, migrate `lib/db.ts` to Postgres before scaling horizon
 Serve behind HTTPS and run with `NODE_ENV=production` so the session cookie is marked `Secure`.
 Back up `data/storyflow.db` (plus the `-wal`/`-shm` files) on a schedule.
 
+### Fly.io (this deployment)
+
+`fly.toml` is committed: app `joy-board`, region `cdg`, volume `storyflow_data` mounted at
+`/data`, `STORYFLOW_DB=/data/storyflow.db`, 512 MB shared CPU, auto-stop when idle.
+
+```bash
+flyctl launch --no-deploy                  # first time only, matches fly.toml
+flyctl volumes create storyflow_data --region cdg --size 1
+flyctl deploy
+flyctl ssh console -C "npm run seed"       # one-time demo workspace
+```
+
 ### Docker
 
 ```bash
@@ -109,11 +133,13 @@ The container stores the database on the `/data` volume (`STORYFLOW_DB=/data/sto
 
 ## Verification
 
-The full demo flow was exercised end to end in Chrome against the production build: sign in
-(wrong password + correct password), demo-fill, project creation, shoot planning with all fields,
-adding/checking/deleting shots, status updates, dashboard counts, sign-out and session restore,
-the mobile checklist at 390 px, plus cross-account isolation (a second account receives 404 for
-another account's project). Zero console errors.
+The full demo flow was exercised end to end in Chrome (Playwright driving the installed browser)
+against both the local production build and the live Fly deployment: sign in (wrong password +
+correct password), demo-fill, project creation, shoot planning with all fields, adding/checking/
+deleting shots, status updates, dashboard counts, sign-out and session restore, the mobile
+checklist at 390 px, plus cross-account isolation (a second account receives 404 for another
+account's project). All 17 steps passed in both environments with zero console errors. After the
+run, the live demo workspace was reset to the seeded state.
 
 ## Known gaps
 
