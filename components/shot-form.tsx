@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
-import { addShotAction } from "@/app/actions";
+import { addShotAction, type FormState } from "@/app/actions";
 import { FormError } from "@/components/form-error";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -16,17 +16,20 @@ const INITIAL = {
 };
 
 export function ShotForm({ shootId }: { shootId: number }) {
-  const [state, formAction] = useActionState(addShotAction, {});
   const [fields, setFields] = useState(INITIAL);
   const [open, setOpen] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (state.ok) {
-      setFields(INITIAL);
-      nameRef.current?.focus();
-    }
-  }, [state]);
+  const [state, formAction] = useActionState<FormState, FormData>(
+    async (previous, formData) => {
+      const result = await addShotAction(previous, formData);
+      if (result.ok) {
+        setFields(INITIAL);
+        requestAnimationFrame(() => nameRef.current?.focus());
+      }
+      return result;
+    },
+    {},
+  );
 
   function update(
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,

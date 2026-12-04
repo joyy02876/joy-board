@@ -1,11 +1,14 @@
 "use server";
 
+import { unlink } from "node:fs/promises";
+import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSession, destroySession, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { uploadsDir } from "@/lib/uploads";
 
 export type FormState = { error?: string; ok?: boolean };
 
@@ -172,6 +175,55 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
 export async function logoutAction(): Promise<void> {
   await destroySession();
   redirect("/login");
+}
+
+export async function createBoardAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const rawTitle = String(formData.get("title") ?? "").trim();
+  const rawProject = String(formData.get("project_id") ?? "").trim();
+
+  let projectId: number | null = null;
+  let projectTitle: string | null = null;
+  if (rawProject) {
+    const project = db
+      .prepare("SELECT id, title FROM projects WHERE id = ? AND user_id = ?")
+      .get(Number(rawProject), user.id) as { id: number; title: string } | undefined;
+    if (project) {
+      projectId = project.id;
+      projectTitle = project.title;
+    }
+  }
+
+  const fallback = projectTitle ? `${projectTitle} — moodboard` : "Untitled board";
+  const title = (rawTitle || fallback).slice(0, 120);
+  const now = new Date().toISOString();
+  const result = db
+    .prepare("INSERT INTO boards (user_id, project_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+    .run(user.id, projectId, title, now, now);
+  const boardId = Number(result.lastInsertRowid);
+
+  revalidatePath("/boards");
+  if (projectId) revalidatePath(`/projects/${projectId}`);
+  redirect(`/boards/${boardId}`);
+}
+
+export async function deleteBoardAction(boardId: number): Promise<void> {
+  const user = await requireUser();
+  const board = db.prepare("SELECT id FROM boards WHERE id = ? AND user_id = ?").get(boardId, user.id);
+  if (!board) redirect("/boards");
+
+  const uploads = db
+    .prepare("SELECT path FROM uploads WHERE board_id = ? AND user_id = ?")
+    .all(boardId, user.id) as { path: string }[];
+
+  db.prepare("DELETE FROM boards WHERE id = ? AND user_id = ?").run(boardId, user.id);
+
+  for (const upload of uploads) {
+    await unlink(path.join(uploadsDir(), upload.path)).catch(() => {});
+  }
+
+  revalidatePath("/boards");
+  redirect("/boards");
 }
 
 export async function createProjectAction(_prev: FormState, formData: FormData): Promise<FormState> {

@@ -99,4 +99,14 @@
   .timeline-row {
     @apply flex items-center gap-4 rounded-xl border border-transparent px-3 py-3 transition-colors hover:border-line/70 hover:bg-raised/60;
   }
+
+  .board-surface {
+    background-color: #0c0c0e;
+    background-image: radial-gradient(rgba(236, 231, 220, 0.11) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+
+  .board-tool {
+    @apply inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line/80 bg-surface/85 px-2.5 text-[12px] font-medium text-ivory/75 shadow-sm backdrop-blur transition hover:border-brass/40 hover:text-ivory disabled:cursor-not-allowed disabled:opacity-50;
+  }
 }

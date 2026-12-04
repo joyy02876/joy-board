@@ -1,4 +1,4 @@
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, LayoutGrid, Plus } from "lucide-react";
 import Link from "next/link";
 import { Progress } from "@/components/progress";
 import { requireUser } from "@/lib/auth";
@@ -24,10 +24,16 @@ export default async function DashboardPage() {
             Here is what is moving across your productions right now.
           </p>
         </div>
-        <Link href="/projects/new" className="btn-primary shrink-0 self-start sm:self-auto">
-          <Plus size={16} />
-          New project
-        </Link>
+        <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+          <Link href="/boards" className="btn-ghost">
+            <LayoutGrid size={16} />
+            Boards
+          </Link>
+          <Link href="/projects/new" className="btn-primary">
+            <Plus size={16} />
+            New project
+          </Link>
+        </div>
       </header>
 
       {projects.length === 0 ? (

@@ -48,6 +48,39 @@ export type ShootStats = Shoot & {
   shot_done: number;
 };
 
+export type Board = {
+  id: number;
+  user_id: number;
+  project_id: number | null;
+  title: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BoardStats = Board & {
+  item_count: number;
+  project_title: string | null;
+};
+
+export type BoardItemKind = "image" | "image_url" | "note" | "palette";
+
+export type BoardItem = {
+  id: number;
+  user_id: number;
+  board_id: number;
+  kind: BoardItemKind;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  z: number;
+  text: string | null;
+  color: string | null;
+  upload_id: number | null;
+  source_url: string | null;
+  created_at: string;
+};
+
 export type Shot = {
   id: number;
   user_id: number;

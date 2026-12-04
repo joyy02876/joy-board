@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Camera } from "lucide-react";
+import { ArrowLeft, CalendarDays, Camera, LayoutGrid, Plus } from "lucide-react";
+import { createBoardAction } from "@/app/actions";
 import { ShootStatusChip } from "@/components/chips";
 import { DateBlock } from "@/components/date-block";
 import { Progress } from "@/components/progress";
 import { ShootForm } from "@/components/shoot-form";
 import { requireUser } from "@/lib/auth";
+import { getBoardPreviews, getProjectBoards } from "@/lib/boards";
 import { getProject, getProjectShoots } from "@/lib/data";
 import { formatDate, formatMoney, formatTimeRange } from "@/lib/format";
 
@@ -22,6 +24,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   if (!project) notFound();
 
   const shoots = getProjectShoots(user.id, project.id);
+  const boards = getProjectBoards(user.id, project.id);
+  const previews = boards.length > 0 ? getBoardPreviews(user.id) : new Map();
 
   return (
     <div className="space-y-8">
@@ -65,6 +69,64 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               : "—"}
           </p>
         </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl tracking-tight">Moodboards</h2>
+            <p className="mt-1 text-xs text-muted">
+              Freeform boards of references, notes and palettes for this project.
+            </p>
+          </div>
+          <form action={createBoardAction}>
+            <input type="hidden" name="project_id" value={project.id} />
+            <button className="btn-ghost text-xs">
+              <Plus size={14} />
+              New moodboard
+            </button>
+          </form>
+        </div>
+
+        {boards.length === 0 ? (
+          <p className="text-sm text-muted">
+            No moodboards yet. Create one and start dragging images onto the canvas.
+          </p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {boards.map((board) => {
+              const preview = previews.get(board.id)?.[0];
+              const src = preview?.upload_id
+                ? `/api/uploads/${preview.upload_id}`
+                : (preview?.source_url ?? null);
+              return (
+                <li key={board.id}>
+                  <Link
+                    href={`/boards/${board.id}`}
+                    className="card card-hover flex items-center gap-4 p-3 pr-4"
+                  >
+                    <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-line bg-raised">
+                      {src ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={src} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <LayoutGrid size={18} className="absolute inset-0 m-auto text-muted" />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-display text-lg leading-tight">
+                        {board.title}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-muted">
+                        {board.item_count} {board.item_count === 1 ? "item" : "items"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-4">

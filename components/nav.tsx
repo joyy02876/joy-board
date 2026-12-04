@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FolderKanban, LayoutDashboard } from "lucide-react";
+import { FolderKanban, LayoutDashboard, LayoutGrid } from "lucide-react";
 
 const links = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/boards", label: "Boards", icon: LayoutGrid },
   { href: "/projects", label: "Projects", icon: FolderKanban },
 ];
 
